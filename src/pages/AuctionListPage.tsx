@@ -4,10 +4,10 @@ import api from '../lib/api';
 import type { Auction } from '../types';
 import AppShell from '../components/AppShell';
 import Select from '../components/Select';
-import { PHASE_LABEL, type Phase, formatCurrency, phaseOf } from '../lib/format';
+import AuctionCard from '../components/AuctionCard';
+import { type Phase, phaseOf } from '../lib/format';
 
-type SortKey = 'name' | 'start' | 'price';
-type SortDir = 'asc' | 'desc';
+type SortValue = 'start-asc' | 'start-desc' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc';
 
 const STATUS_OPTIONS: Array<{ value: 'all' | Phase; label: string }> = [
   { value: 'all', label: 'All statuses' },
@@ -15,6 +15,15 @@ const STATUS_OPTIONS: Array<{ value: 'all' | Phase; label: string }> = [
   { value: 'open', label: 'Open' },
   { value: 'live', label: 'Live' },
   { value: 'ended', label: 'Ended' },
+];
+
+const SORT_OPTIONS: Array<{ value: SortValue; label: string }> = [
+  { value: 'start-asc', label: 'Start time ↑' },
+  { value: 'start-desc', label: 'Start time ↓' },
+  { value: 'price-asc', label: 'Price ↑' },
+  { value: 'price-desc', label: 'Price ↓' },
+  { value: 'name-asc', label: 'Name A–Z' },
+  { value: 'name-desc', label: 'Name Z–A' },
 ];
 
 function priceOf(a: Auction): number {
@@ -29,8 +38,7 @@ export default function AuctionListPage() {
   const [statusInput, setStatusInput] = useState<'all' | Phase>('all');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'all' | Phase>('all');
-  const [sortKey, setSortKey] = useState<SortKey>('start');
-  const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [sort, setSort] = useState<SortValue>('start-asc');
 
   function applyFilters() {
     setQuery(searchInput);
@@ -56,31 +64,18 @@ export default function AuctionListPage() {
       if (q && !a.product.name.toLowerCase().includes(q)) return false;
       return true;
     });
-    const dir = sortDir === 'asc' ? 1 : -1;
+    const [key, dirRaw] = sort.split('-');
+    const dir = dirRaw === 'asc' ? 1 : -1;
     return [...filtered].sort((a, b) => {
-      if (sortKey === 'name') return a.product.name.localeCompare(b.product.name) * dir;
-      if (sortKey === 'price') return (priceOf(a) - priceOf(b)) * dir;
+      if (key === 'name') return a.product.name.localeCompare(b.product.name) * dir;
+      if (key === 'price') return (priceOf(a) - priceOf(b)) * dir;
       return (new Date(a.start_at).getTime() - new Date(b.start_at).getTime()) * dir;
     });
-  }, [auctions, query, status, sortKey, sortDir]);
-
-  function toggleSort(key: SortKey) {
-    if (sortKey === key) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(key);
-      setSortDir('asc');
-    }
-  }
-
-  function sortIndicator(key: SortKey) {
-    if (sortKey !== key) return '';
-    return sortDir === 'asc' ? ' ▲' : ' ▼';
-  }
+  }, [auctions, query, status, sort]);
 
   return (
     <AppShell>
-      <div className="card list-card">
+      <div className="list-card">
         <div className="list-head">
           <h2 className="card-title">Auctions</h2>
           <div className="list-tools">
@@ -100,72 +95,31 @@ export default function AuctionListPage() {
               onChange={(v) => setStatusInput(v as 'all' | Phase)}
               ariaLabel="Filter by status"
             />
+            <Select
+              value={sort}
+              options={SORT_OPTIONS}
+              onChange={(v) => setSort(v as SortValue)}
+              ariaLabel="Sort auctions"
+            />
             <button type="button" className="search-btn" onClick={applyFilters}>
               Search
             </button>
           </div>
         </div>
 
-        <table className="auction-table">
-          <thead>
-            <tr>
-              <th>
-                <button className="th-sort" onClick={() => toggleSort('name')}>
-                  Product{sortIndicator('name')}
-                </button>
-              </th>
-              <th>Status</th>
-              <th>
-                <button className="th-sort" onClick={() => toggleSort('start')}>
-                  Start time{sortIndicator('start')}
-                </button>
-              </th>
-              <th>
-                <button className="th-sort" onClick={() => toggleSort('price')}>
-                  Current price{sortIndicator('price')}
-                </button>
-              </th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((a) => {
-              const phase = phaseOf(a);
-              return (
-                <tr key={a.id}>
-                  <td>{a.product.name}</td>
-                  <td>
-                    <span className={`badge badge-${phase}`}>{PHASE_LABEL[phase]}</span>
-                  </td>
-                  <td>{new Date(a.start_at).toLocaleString()}</td>
-                  <td>{formatCurrency(a.current_price ?? a.starting_price)}</td>
-                  <td>
-                    <button className="enter" onClick={() => navigate(`/auctions/${a.id}`)}>
-                      Enter
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-            {loaded && rows.length === 0 && (
-              <tr>
-                <td colSpan={5} className="empty">
-                  No auctions match your filters
-                </td>
-              </tr>
-            )}
-            {!loaded && (
-              <tr>
-                <td colSpan={5} className="empty">
-                  <div className="loading">
-                    <span className="spinner" />
-                    <span>Loading auctions…</span>
-                  </div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <div className="gallery-grid">
+          {loaded &&
+            rows.map((a) => <AuctionCard key={a.id} auction={a} onEnter={(id) => navigate(`/auctions/${id}`)} />)}
+          {loaded && rows.length === 0 && <div className="empty-state">No auctions match your filters</div>}
+          {!loaded &&
+            [1, 2, 3].map((n) => (
+              <div key={n} className="skeleton-card" aria-hidden="true">
+                <div className="skeleton-art" />
+                <div className="skeleton-line" />
+                <div className="skeleton-line short" />
+              </div>
+            ))}
+        </div>
       </div>
     </AppShell>
   );

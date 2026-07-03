@@ -48,7 +48,7 @@ export default function ProfilePage() {
   return (
     <AppShell>
       <div className="card">
-        <div className="list-head">
+        <div className="page-card-head">
           <h2 className="card-title">Profile</h2>
           <Link to="/" className="back-btn">
             Back

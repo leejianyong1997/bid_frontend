@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { GavelIcon } from '../components/icons';
 import './LoginPage.css';
 
 interface DemoAccount {
@@ -52,7 +53,7 @@ export default function LoginPage() {
       <aside className="auth-brand">
         <div className="auth-brand-top">
           <span className="auth-logo">
-            <img src="/favicon.svg" alt="" width={28} height={27} />
+            <GavelIcon size={22} />
           </span>
           <span className="auth-wordmark">Bidwave</span>
         </div>

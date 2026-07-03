@@ -31,5 +31,11 @@ export default function CountdownTimer({ endsAt, serverNow }: Props) {
     return () => window.clearInterval(id);
   }, [endsAt]);
 
-  return <span className="countdown">{remaining === null ? '--:--' : formatMMSS(remaining)}</span>;
+  const critical = remaining !== null && remaining > 0 && remaining <= 10;
+
+  return (
+    <span className={critical ? 'countdown is-critical' : 'countdown'}>
+      {remaining === null ? '--:--' : formatMMSS(remaining)}
+    </span>
+  );
 }

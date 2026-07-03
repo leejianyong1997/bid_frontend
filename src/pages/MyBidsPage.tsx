@@ -30,8 +30,8 @@ export default function MyBidsPage() {
 
   return (
     <AppShell>
-      <div className="card list-card">
-        <div className="list-head">
+      <div className="card" style={{ width: 'min(760px, 100%)' }}>
+        <div className="page-card-head">
           <h2 className="card-title">My bids</h2>
           <Link to="/" className="back-btn">Back</Link>
         </div>
@@ -49,8 +49,8 @@ export default function MyBidsPage() {
             {bids.map((b) => (
               <tr key={b.auction_id}>
                 <td>{b.product}</td>
-                <td>{formatCurrency(String(b.my_max_bid))}</td>
-                <td>{formatCurrency(b.current_price)}</td>
+                <td className="mono">{formatCurrency(String(b.my_max_bid))}</td>
+                <td className="mono">{formatCurrency(b.current_price)}</td>
                 <td>
                   <span className={`badge ${RESULT[b.result].cls}`}>{RESULT[b.result].label}</span>
                 </td>
